@@ -1,0 +1,6 @@
+.env
+telegram_token
+healthchecks_url
+smtp_password
+*.key
+**/certs/

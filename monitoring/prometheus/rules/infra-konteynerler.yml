@@ -1,0 +1,37 @@
+groups:
+  - name: infra-konteynerler
+    rules:
+      - alert: KonteynerAyaktaMı
+        expr: (time() - max by (host, name) (max_over_time(container_last_seen{container_label_com_docker_compose_service!=""}[24h]))) > 60
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.host }} üzerindeki {{ $labels.name }} konteyneri durdu."
+          runbook: "Sunucuda konteyneri başlat."
+
+      - alert: KonteynerCPUKullanımı
+        expr: sum by (host, name) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_service!=""}[5m])) / on (host) group_left machine_cpu_cores * 100 >= 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} üzerindeki {{ $labels.name }} konteyneri sunucu CPU'sunun %{{ $value | humanize }} kadarını kullanıyor."
+          runbook: "Konteyneri yeniden başlat."
+
+      - alert: KonteynerRAMKullanımı
+        expr: sum by (host, name) (container_memory_working_set_bytes{container_label_com_docker_compose_service!=""}) / sum by (host, name) (container_spec_memory_limit_bytes{container_label_com_docker_compose_service!=""}) * 100 >= 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} üzerindeki {{ $labels.name }} konteyneri RAM sınırının %{{ $value | humanize }} kadarını kullanıyor."
+          runbook: "Konteyneri yeniden başlat veya konteyner RAM limitini arttır."
+
+      - alert: KonteynerYenidenBaşlamaSayısı
+        expr: sum by (host, name) (changes(container_start_time_seconds{container_label_com_docker_compose_service!=""}[5m])) >= 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} üzerindeki {{ $labels.name }} konteyneri son 5 dakikada {{ $value }} kez yeniden başladı."
+          runbook: "Konteynerin loguna bak. Bellek yetmemiş veya program hata vermiş olabilir."

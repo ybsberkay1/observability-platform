@@ -1,0 +1,213 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    env: lab
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          host: mon-server
+          service: Prometheus
+          os: linux
+          team: devops
+
+  - job_name: node
+    static_configs:
+      - targets: ["192.168.56.11:9100"]
+        labels:
+          host: mon-server
+          service: Node Exporter
+          os: linux
+          team: devops
+      - targets: ["192.168.56.12:9100"]
+        labels:
+          host: app-server
+          service: Node Exporter
+          os: linux
+          team: devops
+
+  - job_name: windows
+    static_configs:
+      - targets: ["192.168.56.13:9182"]
+        labels:
+          host: win-server
+          service: Windows Exporter
+          os: windows
+          team: devops
+
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["192.168.56.11:8080"]
+        labels:
+          host: mon-server
+          service: cAdvisor
+          os: linux
+          team: devops
+      - targets: ["192.168.56.12:8080"]
+        labels:
+          host: app-server
+          service: cAdvisor
+          os: linux
+          team: devops
+
+  - job_name: api
+    static_configs:
+      - targets: ["192.168.56.12:8000"]
+        labels:
+          host: app-server
+          os: linux
+          team: devops
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["192.168.56.12:9187"]
+        labels:
+          host: app-server
+          service: Postgres Exporter
+          os: linux
+          team: devops
+
+  - job_name: redis
+    static_configs:
+      - targets: ["192.168.56.12:9121"]
+        labels:
+          host: app-server
+          service: Redis Exporter
+          os: linux
+          team: devops
+
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["http://192.168.56.12/saglik"]
+        labels:
+          host: app-server
+          service: Sipariş uygulaması (HTTP)
+      - targets: ["http://192.168.56.11:3000/api/health"]
+        labels:
+          host: mon-server
+          service: Grafana
+      - targets: ["http://192.168.56.11:9090/-/healthy"]
+        labels:
+          host: mon-server
+          service: Prometheus
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: blackbox-icmp
+    metrics_path: /probe
+    params:
+      module: [icmp]
+    static_configs:
+      - targets: ["192.168.56.11"]
+        labels:
+          host: mon-server
+      - targets: ["192.168.56.12"]
+        labels:
+          host: app-server
+      - targets: ["192.168.56.13"]
+        labels:
+          host: win-server
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: blackbox-tcp
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets: ["192.168.56.11:22"]
+        labels:
+          host: mon-server
+          service: SSH (mon-server)
+      - targets: ["192.168.56.12:22"]
+        labels:
+          host: app-server
+          service: SSH (app-server)
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: blackbox-https
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["https://192.168.56.12/saglik"]
+        labels:
+          host: app-server
+          service: Sipariş uygulaması (HTTPS)
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: loki
+    static_configs:
+      - targets: ["loki:3100"]
+        labels:
+          host: mon-server
+          service: Loki
+          os: linux
+          team: devops
+
+  - job_name: alloy
+    static_configs:
+      - targets: ["192.168.56.12:12345"]
+        labels:
+          host: app-server
+          service: Alloy
+          os: linux
+          team: devops
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+        labels:
+          host: mon-server
+          service: Alertmanager
+
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]
+        labels:
+          host: mon-server
+          service: Grafana
+
+  - job_name: blackbox
+    static_configs:
+      - targets: ["blackbox:9115"]
+        labels:
+          host: mon-server
+          service: Blackbox Exporter

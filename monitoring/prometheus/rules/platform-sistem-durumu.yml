@@ -1,0 +1,45 @@
+groups:
+  - name: platform-sistem-durumu
+    rules:
+      - alert: PlatformBileşenleriAyaktaMı
+        expr: up{job=~"prometheus|alertmanager|grafana|loki|blackbox|alloy|node|cadvisor|windows|postgres|redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} ({{ $labels.host }}) çalışmıyor."
+          runbook: "İlgili sunucuda bileşenin durumuna bak."
+
+      - alert: PlatformBileşenleriAyaktaMı
+        expr: windows_service_state{name=~"(?i)eventlog|alloy", state="running"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.name }} servisi (win-server) çalışmıyor."
+          runbook: "İlgili sunucuda bileşenin durumuna bak."
+
+      - alert: ServisErişilebilirMi
+        expr: probe_success{job!="blackbox-icmp"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} erişilemiyor ({{ $labels.instance }})."
+          runbook: "İlgili sunucuda servisin çalıştığını kontrol et."
+
+      - alert: SiparişUygulamasıSSLSertifikasıKalanGün
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} sertifikasının bitmesine {{ $value | printf \"%.0f\" }} gün kaldı."
+          runbook: "Sertifikayı yenile."
+
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: none
+        annotations:
+          summary: "İzleme sistemi çalışıyor. Bu sinyal her dakika healthchecks.io'ya gönderilir."
+          runbook: "Bu alarm her zaman açık olmalıdır. Kapanırsa Prometheus ya da Alertmanager çalışmıyor demektir."

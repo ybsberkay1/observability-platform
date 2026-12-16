@@ -1,0 +1,70 @@
+groups:
+  - name: app-siparis-yonetimi-uygulamasi
+    rules:
+      - alert: UygulamaBileşenleriAyaktaMı
+        expr: (time() - max by (host) (max_over_time(container_last_seen{host="app-server", container_label_com_docker_compose_service="nginx"}[24h]))) > 60
+        labels:
+          severity: critical
+        annotations:
+          summary: "Nginx çalışmıyor."
+          runbook: "Servis durmuş ise yeniden başlat."
+
+      - alert: UygulamaBileşenleriAyaktaMı
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API çalışmıyor."
+          runbook: "Servis durmuş ise yeniden başlat."
+
+      - alert: UygulamaBileşenleriAyaktaMı
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL çalışmıyor."
+          runbook: "Servis durmuş ise yeniden başlat."
+
+      - alert: UygulamaBileşenleriAyaktaMı
+        expr: redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis çalışmıyor."
+          runbook: "Servis durmuş ise yeniden başlat."
+
+      - alert: UygulamaBileşenleriAyaktaMı
+        expr: (time() - max by (host) (max_over_time(container_last_seen{host="app-server", container_label_com_docker_compose_service="worker"}[24h]))) > 60
+        labels:
+          severity: critical
+        annotations:
+          summary: "Worker çalışmıyor."
+          runbook: "Servis durmuş ise yeniden başlat."
+
+      - alert: UygulamaHatalıYanıtOranı5xx
+        expr: job:http_request_errors:percent_rate5m >= 10
+        labels:
+          severity: critical
+        annotations:
+          summary: "Sipariş uygulamasında hatalı yanıt oranı %{{ $value | humanize }}."
+          runbook: "Hatanın kök nedenini araştır."
+
+      - alert: UygulamaYanıtSüresi
+        expr: sum by (host) (rate(http_request_duration_seconds_sum[5m])) / sum by (host) (rate(http_request_duration_seconds_count[5m])) >= 0.9
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sipariş uygulamasının ortalama yanıt süresi {{ $value | humanizeDuration }}."
+          runbook: "Hangi isteğin yavaş olduğunu kontrol et."
+
+      - alert: KuyruktaBekleyenSiparişSayısı
+        expr: sum by (host) (redis_key_size{key="siparisler"}) >= 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kuyrukta {{ $value }} sipariş bekliyor."
+          runbook: "Worker servisinin çalışma durumunu kontrol et."

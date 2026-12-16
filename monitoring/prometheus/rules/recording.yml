@@ -1,0 +1,11 @@
+groups:
+  - name: kayit-kurallari
+    rules:
+      - record: instance:node_cpu_utilisation:rate5m
+        expr: 100 - avg by (host) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100
+
+      - record: instance:node_memory_utilisation:percent
+        expr: max by (host) ((1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100)
+
+      - record: job:http_request_errors:percent_rate5m
+        expr: sum by (host) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (host) (rate(http_requests_total[5m])) * 100

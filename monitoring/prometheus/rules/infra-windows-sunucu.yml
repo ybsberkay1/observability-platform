@@ -1,0 +1,47 @@
+groups:
+  - name: infra-windows-sunucu
+    rules:
+      - alert: SunucuAyaktaMı
+        expr: probe_success{job="blackbox-icmp", host="win-server"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.host }} kapalı veya ağda değil."
+          runbook: "Sunucunun açık olduğunu kontrol et, kapalıysa başlat. Açıksa ağ ayarlarına bak."
+
+      - alert: SunucuCPUKullanımı
+        expr: (100 - avg by (host) (rate(windows_cpu_time_total{mode="idle"}[5m])) * 100) >= 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} CPU kullanımı %{{ $value | humanize }}."
+          runbook: "Görev Yöneticisi'nde en çok CPU kullanan programı bul, gerekirse yeniden başlat."
+
+      - alert: SunucuRAMKullanımı
+        expr: max by (host) ((1 - windows_memory_available_bytes / windows_memory_physical_total_bytes) * 100) >= 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} RAM kullanımı %{{ $value | humanize }}."
+          runbook: "Görev Yöneticisi'nde en çok bellek kullanan programı bul, gerekirse kapat ya da yeniden başlat."
+
+      - alert: SunucuDiskDoluluğu
+        expr: max by (host) ((1 - windows_logical_disk_free_bytes{volume="C:"} / windows_logical_disk_size_bytes{volume="C:"}) * 100) >= 90
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.host }} disk doluluğu %{{ $value | humanize }}."
+          runbook: "Disk üzerinde kullanılmayan programları temizle."
+
+      - alert: SunucuSaatSenkronizasyonu
+        expr: windows_service_state{name=~"(?i)w32time", state="running"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} saat senkronizasyonu çalışmıyor."
+          runbook: "Sunucuda ilgili servisi başlat."
